@@ -1,7 +1,7 @@
 # Available build arguments and default configuration
-ARG COD2_VERSION
-ARG COD2_LNXDED_TYPE
-ARG LIBCOD_GIT_URL="https://github.com/voron00/libcod"
+ARG COD2_VERSION=1_3
+ARG COD2_LNXDED_TYPE=
+ARG LIBCOD_GIT_URL="https://github.com/koureasstavros/libcod"
 # Choose in: [0 = mysql disables; 1 = default mysql; 2 = VoroN experimental mysql]
 ARG LIBCOD_MYSQL_TYPE=1
 
@@ -19,8 +19,15 @@ RUN chmod +x /bin/cod2_lnxded
 # Add i386 architecture support
 RUN dpkg --add-architecture i386
 
+# Buster is archived; use the snapshot matching the base image date.
+RUN printf '%s\n' \
+    'deb http://snapshot.debian.org/archive/debian/20210311T000000Z buster main' \
+    'deb http://snapshot.debian.org/archive/debian/20210311T000000Z buster-updates main' \
+    'deb http://snapshot.debian.org/archive/debian-security/20210311T000000Z buster/updates main' \
+    > /etc/apt/sources.list
+
 # Install dependencies
-RUN apt-get update
+RUN apt-get -o Acquire::Check-Valid-Until=false update
 RUN apt-get install -y --no-install-recommends ca-certificates=20200601~deb10u2
 RUN apt-get install -y --no-install-recommends git=1:2.20.1-2+deb10u3
 # Install 32 bits c++ libraries needed by cod2_lnxded and cross-compilation libs
@@ -31,8 +38,8 @@ RUN apt-get install -y --no-install-recommends default-libmysqlclient-dev:i386=1
 RUN apt-get install -y --no-install-recommends libsqlite3-dev:i386=3.27.2-3+deb10u1
 
 # Download and build libcod2 from "Voron00"
-RUN git clone ${LIBCOD_GIT_URL} "${TMPDIR}/libcod2"
-WORKDIR ${TMPDIR}/libcod2
+RUN git clone ${LIBCOD_GIT_URL} /tmp/libcod2
+WORKDIR /tmp/libcod2
 # hadolint ignore=DL4006
 RUN yes ${LIBCOD_MYSQL_TYPE} | ./doit.sh cod2_${COD2_VERSION}
 RUN mv bin/libcod2_${COD2_VERSION}.so /lib/libcod2_${COD2_VERSION}.so
